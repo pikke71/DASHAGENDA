@@ -1025,17 +1025,7 @@
       loadAllMobileData();
       return;
     }
-    var tries = 0;
-    var timer = setInterval(function() {
-      tries++;
-      if (window.google && google.accounts && google.accounts.oauth2) {
-        clearInterval(timer);
-        requestAuth(true);
-      } else if (tries > 25) {
-        clearInterval(timer);
-        setStatus("Tocca Sync per collegarti", false);
-      }
-    }, 200);
+    setStatus("Tocca Sync per collegarti", false);
   }
 
   function requestAuth(silent) {
@@ -1525,7 +1515,7 @@
       var startTime = isAllDay ? "Tutto il giorno" : item.start.dateTime.slice(11, 16);
       var endTime = isAllDay ? "" : item.end.dateTime.slice(11, 16);
       var rawTitle = item.summary || "(Senza titolo)";
-      var isPersonal = /^\[personale\]/i.test(rawTitle);
+      var isPersonal = /^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i.test(rawTitle);
       var priv = (item.extendedProperties && item.extendedProperties.private) || {};
 
       return {
@@ -1534,7 +1524,7 @@
         isAllDay: isAllDay,
         startTime: startTime,
         endTime: endTime,
-        title: rawTitle.replace(/^\[personale\]\s*/i, ""),
+        title: rawTitle.replace(/^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i, ""),
         isPersonal: isPersonal,
         isFromDashboard: priv.source === "dashboard",
         description: item.description || ""
@@ -1617,7 +1607,7 @@
     setStatus("Salvataggio impegno...", false);
 
     var payload = {
-      summary: isPers ? ("[Personale] " + title) : title,
+      summary: isPers ? ("(P) " + title) : title,
       description: noteVal,
       start: { dateTime: dateVal + "T" + startVal + ":00", timeZone: "Europe/Rome" },
       end: { dateTime: dateVal + "T" + endVal + ":00", timeZone: "Europe/Rome" },

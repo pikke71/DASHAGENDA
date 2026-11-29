@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PIKDASH 1.5A — Agenda, Progetti, Scadenzario, Team, Riunioni, Appunti & Portali</title>
+  <title>PIKDASH 1.6A — Agenda, Progetti, Scadenzario, Team, Riunioni, Appunti & Portali</title>
   <script src="https://accounts.google.com/gsi/client" async defer>
 
 </script>
@@ -1378,7 +1378,7 @@
           </svg>
         </div>
         <div class="brand-text-wrapper">
-          <span class="brand-title">PIK<span class="brand-dash">DASH</span> <span class="brand-ver">1.5A</span></span>
+          <span class="brand-title">PIK<span class="brand-dash">DASH</span> <span class="brand-ver">1.6A</span></span>
           <span class="brand-sub">Comune di San Martino di Venezze</span>
         </div>
       </div>
@@ -2378,7 +2378,7 @@
   <!-- MODALE IMPOSTAZIONI -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <h3>⚙️ Configurazione PIKDASH 1.5A</h3>
+      <h3>⚙️ Configurazione PIKDASH 1.6A</h3>
       <label>Email Google (per auto-login silenzioso):</label>
       <input type="text" id="cfgLoginHint" value="guidpol@gmail.com">
       <label>Google OAuth Client ID:</label>
@@ -3096,7 +3096,7 @@
       var startTime = isAllDay ? "Tutto il giorno" : item.start.dateTime.slice(11, 16);
       var endTime = isAllDay ? "" : item.end.dateTime.slice(11, 16);
       var rawTitle = item.summary || "(Senza titolo)";
-      var isPersonal = /^\[personale\]/i.test(rawTitle);
+      var isPersonal = /^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i.test(rawTitle);
       var privProps = (item.extendedProperties && item.extendedProperties.private) || {};
       var isFromDashboard = (privProps.source === "dashboard");
 
@@ -3107,7 +3107,7 @@
         startTime: startTime,
         endTime: endTime,
         startIso: isAllDay ? null : item.start.dateTime,
-        title: rawTitle.replace(/^\[personale\]\s*/i, ""),
+        title: rawTitle.replace(/^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i, ""),
         isPersonal: isPersonal,
         isFromDashboard: isFromDashboard,
         description: item.description || ""
@@ -3168,7 +3168,7 @@
     var endVal = document.getElementById("evEndInput").value || "10:00";
     var descVal = document.getElementById("evDescInput").value.trim();
 
-    var finalSummary = isPersonal ? ("[Personale] " + rawTitle) : rawTitle;
+    var finalSummary = isPersonal ? ("(P) " + rawTitle) : rawTitle;
     var existingEv = editingEventId ? weekEvents.find(function(e) { return e.id === editingEventId; }) : null;
     var preserveDashboardTag = existingEv ? existingEv.isFromDashboard : true;
 
@@ -4919,7 +4919,7 @@
       var htmlBody =
         "<html><body style='font-family:Arial,sans-serif;line-height:1.55;'>" +
         "<h1>" + escapeHtml(title) + "</h1>" +
-        "<p style='color:#666;font-size:12px;'>Verbale generato da PIKDASH 1.5A il " + new Date().toLocaleDateString("it-IT") + "</p>" +
+        "<p style='color:#666;font-size:12px;'>Verbale generato da PIKDASH 1.6A il " + new Date().toLocaleDateString("it-IT") + "</p>" +
         "<hr>" +
         (cleanContentHtml || "<p></p>") +
         "</body></html>";
@@ -4952,9 +4952,21 @@
         body: multipartRequestBody
       });
       if (!uploadRes.ok) throw new Error("Drive " + uploadRes.status);
+      var uploadedDoc = await uploadRes.json();
+
+      var linkedProjId = document.getElementById("meetingProjectFilter") ? document.getElementById("meetingProjectFilter").value : "ALL";
+      var linkedProjMsg = "";
+      if (uploadedDoc && uploadedDoc.id && linkedProjId && linkedProjId !== "ALL") {
+        noteProjectMap[uploadedDoc.id] = linkedProjId;
+        await syncModExternalLinksToDrive();
+        var pObj = projectsData.find(function(p) { return p.id === linkedProjId; });
+        if (pObj) linkedProjMsg = "\nCollegato automaticamente al progetto: " + pObj.title;
+      }
 
       await refreshDriveOnly();
-      alert("Verbale salvato su Google Drive nella sezione Appunti!");
+      renderProjectsList();
+      renderProjectDetail();
+      alert("Verbale salvato su Google Drive nella sezione Appunti!" + linkedProjMsg);
     } catch (err) {
       alert("Errore salvataggio verbale: " + err.message);
     }
@@ -5170,7 +5182,7 @@
       var htmlBody =
         "<html><body style='font-family:Arial,sans-serif;line-height:1.55;'>" +
         "<h1>" + escapeHtml(title) + "</h1>" +
-        "<p style='color:#666;font-size:12px;'>Creato da PIKDASH 1.5A il " + new Date().toLocaleDateString("it-IT") + "</p>" +
+        "<p style='color:#666;font-size:12px;'>Creato da PIKDASH 1.6A il " + new Date().toLocaleDateString("it-IT") + "</p>" +
         "<hr>" +
         (cleanContentHtml || "<p></p>") +
         "</body></html>";
@@ -6415,7 +6427,7 @@
       .replace(/"/g, "&quot;");
   }
 
-  // ==================== ESTENSIONI PIKDASH 1.5A ====================
+  // ==================== ESTENSIONI PIKDASH 1.6A ====================
   var currentMonthDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   var monthEventsCache = [];
 
@@ -6555,12 +6567,12 @@
             var dateStr = isAllDay ? item.start.date : item.start.dateTime.slice(0, 10);
             var startTime = isAllDay ? "" : item.start.dateTime.slice(11, 16) + " ";
             var rawTitle = item.summary || "(Senza titolo)";
-            var isPersonal = /^\[personale\]/i.test(rawTitle);
+            var isPersonal = /^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i.test(rawTitle);
             var privProps = (item.extendedProperties && item.extendedProperties.private) || {};
             return {
               date: dateStr,
               startTime: startTime,
-              title: rawTitle.replace(/^\[personale\]\s*/i, ""),
+              title: rawTitle.replace(/^(?:\(p\)|\[p\]|\[personale\])\s*[:\-–]?\s*/i, ""),
               isPersonal: isPersonal,
               isFromDashboard: (privProps.source === "dashboard")
             };
@@ -6771,7 +6783,7 @@
     renderTasks();
   });
 
-  // ==================== ESTENSIONI PIKDASH 1.5A ====================
+  // ==================== ESTENSIONI PIKDASH 1.6A ====================
 
   // A. Automazione Ricorrenze nello Scadenzario
   function computeNextRecurringDate(isoDateStr, freq) {
@@ -7062,7 +7074,7 @@
   function exportFullBackupJson() {
     var payload = {
       app: "PIKDASH",
-      version: "1.5A",
+      version: "1.6A",
       exportedAt: new Date().toISOString(),
       scadenzeItems: scadenzeItems,
       teamMembers: teamMembers,
@@ -7183,7 +7195,7 @@
 
 
 
-  // ==================== ESTENSIONI PIKDASH 1.5A ====================
+  // ==================== ESTENSIONI PIKDASH 1.6A ====================
   var noteProjectMap = {};
 
   try {
@@ -7571,7 +7583,7 @@
 
 
 
-  // ==================== ESTENSIONI PIKDASH 1.5A: SCADENZARIO FORMULA & COLORI ARGOMENTI ====================
+  // ==================== ESTENSIONI PIKDASH 1.6A: SCADENZARIO FORMULA & COLORI ARGOMENTI ====================
   var TOPIC_COLOR_MAP = {
     "Affari Generali": "#b39ddb",
     "Segreteria": "#9575cd",
@@ -8137,7 +8149,7 @@
     renderScadenzeList();
   });
 
-  // ==================== ESTENSIONI PIKDASH 1.5A: PULSANTE RAPIDO FORMULA & SVUOTA SCADENZARIO ====================
+  // ==================== ESTENSIONI PIKDASH 1.6A: PULSANTE RAPIDO FORMULA & SVUOTA SCADENZARIO ====================
   async function clearAllScadenze() {
     if (!scadenzeItems || scadenzeItems.length === 0) {
       alert("Lo scadenzario è già vuoto.");
