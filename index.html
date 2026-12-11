@@ -1436,6 +1436,149 @@
     else tokenClient.requestAccessToken();
   }
 
+  async function ensureTasksListId() {
+    if (tasksListId) return tasksListId;
+    var res = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/lists", {
+      headers: { "Authorization": "Bearer " + accessToken }
+    });
+    if (!res.ok) throw new Error("Tasks API " + res.status);
+    var data = await res.json();
+    var items = data.items || [];
+    var found = items.find(function(l) {
+      return (l.title || "").toLowerCase().trim() === "obiettivi settimanali";
+    });
+    if (found) {
+      tasksListId = found.id;
+      return tasksListId;
+    }
+    var createRes = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/lists", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Obiettivi Settimanali" })
+    });
+    var created = await createRes.json();
+    tasksListId = created.id;
+    return tasksListId;
+  }
+
+  async function fetchWeeklyTasks() {
+    var listId = await ensureTasksListId();
+    var res = await fetch("https://tasks.googleapis.com/tasks/v1/lists/" + encodeURIComponent(listId) + "/tasks?showCompleted=true&showHidden=true&maxResults=100", {
+      headers: { "Authorization": "Bearer " + accessToken }
+    });
+    if (!res.ok) return;
+    var data = await res.json();
+    weeklyTasks = (data.items || []).filter(function(t) { return (t.title || "").trim() !== ""; });
+    localStorage.setItem("dash_cache_tasks", JSON.stringify(weeklyTasks));
+  }
+
+  async function addNewWeeklyTask() {
+    var input = document.getElementById("newTaskInput");
+    var title = (input.value || "").trim();
+    if (!title) { input.focus(); return; }
+    if (!accessToken) {
+      requestAuth(false);
+      return;
+    }
+    var btn = document.getElementById("btnAddTask");
+    btn.disabled = true;
+    setSyncBadge("Salvataggio obiettivo...", false);
+    try {
+      var listId = await ensureTasksListId();
+      var sunday = addDays(currentMonday, 6);
+      var res = await fetch("https://tasks.googleapis.com/tasks/v1/lists/" + encodeURIComponent(listId) + "/tasks", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title,
+          due: toIsoDate(sunday) + "T00:00:00.000Z"
+        })
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      input.value = "";
+      await fetchWeeklyTasks();
+      renderTasks();
+      updateSummaryKpis();
+      setSyncBadge("● Obiettivo salvato " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), true);
+    } catch (err) {
+      alert("Impossibile salvare l'obiettivo su Google Tasks: " + err.message);
+      setSyncBadge("Errore Tasks", false);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function toggleWeeklyTask(taskId) {
+    var task = weeklyTasks.find(function(t) { return t.id === taskId; });
+    if (!task) return;
+    var newStatus = (task.status === "completed") ? "needsAction" : "completed";
+    task.status = newStatus;
+    localStorage.setItem("dash_cache_tasks", JSON.stringify(weeklyTasks));
+    renderTasks();
+    updateSummaryKpis();
+
+    if (!accessToken) return;
+    try {
+      var listId = await ensureTasksListId();
+      await fetch("https://tasks.googleapis.com/tasks/v1/lists/" + encodeURIComponent(listId) + "/tasks/" + encodeURIComponent(taskId), {
+        method: "PATCH",
+        headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: taskId, status: newStatus })
+      });
+    } catch (e) {}
+  }
+
+  async function deleteWeeklyTask(taskId) {
+    if (!confirm("Eliminare questo obiettivo settimanale?")) return;
+    weeklyTasks = weeklyTasks.filter(function(t) { return t.id !== taskId; });
+    localStorage.setItem("dash_cache_tasks", JSON.stringify(weeklyTasks));
+    renderTasks();
+    updateSummaryKpis();
+
+    if (!accessToken) return;
+    try {
+      var listId = await ensureTasksListId();
+      await fetch("https://tasks.googleapis.com/tasks/v1/lists/" + encodeURIComponent(listId) + "/tasks/" + encodeURIComponent(taskId), {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + accessToken }
+      });
+    } catch (e) {}
+  }
+
+  async function saveNewCalendarEvent() {
+    var title = (document.getElementById("evTitleInput").value || "").trim();
+    var dateVal = document.getElementById("evDateInput").value;
+    var catVal = document.getElementById("evCategoryInput").value;
+    var startVal = document.getElementById("evStartInput").value || "09:00";
+    var endVal = document.getElementById("evEndInput").value || "10:00";
+    var descVal = (document.getElementById("evDescInput").value || "").trim();
+
+    if (!title || !dateVal) return;
+    if (!accessToken) { requestAuth(false); return; }
+
+    document.getElementById("eventModal").style.display = "none";
+    setSyncBadge("Salvataggio appuntamento...", false);
+
+    var payload = {
+      summary: catVal === "personal" ? ("(P) " + title) : title,
+      description: descVal,
+      start: { dateTime: dateVal + "T" + startVal + ":00", timeZone: "Europe/Rome" },
+      end: { dateTime: dateVal + "T" + endVal + ":00", timeZone: "Europe/Rome" },
+      extendedProperties: { private: { source: "dashboard" } }
+    };
+
+    var res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      selectedDateStr = dateVal;
+      currentMonday = getMonday(new Date(dateVal + "T12:00:00"));
+      await loadAllGoogleData();
+    }
+  }
+
   async function loadAllGoogleData() {
     setSyncBadge("Aggiornamento...", false);
     try {
@@ -1469,8 +1612,10 @@
         });
         localStorage.setItem("dash_cache_events", JSON.stringify(weekEvents));
       }
+      await fetchWeeklyTasks();
       renderWeekGrid();
       renderDayDetail();
+      renderTasks();
       updateSummaryKpis();
       setSyncBadge("● Sync " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), true);
     } catch (e) {
@@ -1530,9 +1675,18 @@
     document.getElementById("tasksCounter").innerText = doneCount + "/" + weeklyTasks.length + " completati";
     document.getElementById("tasksProgressFill").style.width = pct + "%";
     document.getElementById("tasksProgressPct").innerText = pct + "%";
-    listEl.innerHTML = weeklyTasks.map(function(t) {
+    var sortedTasks = weeklyTasks.slice().sort(function(a, b) {
+      var ad = a.status === "completed" ? 1 : 0;
+      var bd = b.status === "completed" ? 1 : 0;
+      return ad - bd;
+    });
+    listEl.innerHTML = sortedTasks.map(function(t) {
       var isDone = t.status === "completed";
-      return '<div class="task-item' + (isDone ? " done" : "") + '"><div class="task-check">' + (isDone ? "✓" : "") + '</div><div class="task-text">' + escapeHtml(t.title) + '</div></div>';
+      return '<div class="task-item' + (isDone ? " done" : "") + '">' +
+        '<div class="task-check" onclick="toggleWeeklyTask(\'' + t.id + '\')">' + (isDone ? "✓" : "") + '</div>' +
+        '<div class="task-text" onclick="toggleWeeklyTask(\'' + t.id + '\')">' + escapeHtml(t.title) + '</div>' +
+        '<button type="button" class="danger-btn" style="padding:2px 6px; font-size:0.7rem;" onclick="deleteWeeklyTask(\'' + t.id + '\')">✕</button>' +
+      '</div>';
     }).join("");
   }
 
@@ -1594,9 +1748,33 @@
     });
     document.getElementById("btnDashAckAllShared").onclick = ackAllDashShared;
 
+    // Obiettivi Settimanali
+    document.getElementById("btnAddTask").onclick = addNewWeeklyTask;
+    document.getElementById("newTaskInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") addNewWeeklyTask();
+    });
+
     // Modali
-    document.getElementById("btnNewEventTop").onclick = function() { document.getElementById("evDateInput").value = selectedDateStr; document.getElementById("eventModal").style.display = "flex"; };
+    document.getElementById("btnNewEventTop").onclick = function() {
+      document.getElementById("evTitleInput").value = "";
+      document.getElementById("evDateInput").value = selectedDateStr;
+      document.getElementById("eventModal").style.display = "flex";
+    };
+    document.getElementById("btnAddEventSelectedDay").onclick = function() {
+      document.getElementById("evTitleInput").value = "";
+      document.getElementById("evDateInput").value = selectedDateStr;
+      document.getElementById("eventModal").style.display = "flex";
+    };
     document.getElementById("btnCancelEventModal").onclick = function() { document.getElementById("eventModal").style.display = "none"; };
+    document.getElementById("btnSaveEventModal").onclick = saveNewCalendarEvent;
+
+    // Ripristina token Google se ancora valido
+    var savedTok = localStorage.getItem("dash_access_token");
+    var savedExp = parseInt(localStorage.getItem("dash_token_exp") || "0", 10);
+    if (savedTok && Date.now() < savedExp - 60000) {
+      accessToken = savedTok;
+      loadAllGoogleData();
+    }
     document.getElementById("btnOpenSettings").onclick = function() { document.getElementById("settingsModal").style.display = "flex"; };
     document.getElementById("btnCloseSettings").onclick = function() { document.getElementById("settingsModal").style.display = "none"; };
     document.getElementById("btnSaveSettings").onclick = function() {
