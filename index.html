@@ -8352,7 +8352,7 @@
         var flagBanner = (it.forAttention && !it.done)
           ? '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(239,83,80,0.16); color:#ff8a80; font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:5px;">' +
               '<span>🚩 DA VISIONARE' + (it.flaggedBy ? (' (' + escapeHtml(it.flaggedBy) + ')') : '') + '</span>' +
-              '<button type="button" style="padding:1px 6px; font-size:0.66rem;" onclick="ackMemoTeamItem17('' + it.id + '')">✓ Visto</button>' +
+              '<button type="button" style="padding:1px 6px; font-size:0.66rem;" onclick="ackMemoTeamItem17(\'' + it.id + '\')">✓ Visto</button>' +
             '</div>'
           : '';
         var notesHtml = (it.notes || []).map(function(n) {
@@ -8362,12 +8362,12 @@
           flagBanner +
           '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
             '<div style="display:flex; gap:8px; align-items:flex-start; flex:1;">' +
-              '<div class="task-check" onclick="toggleMemoTeamDone17('' + it.id + '')">' + (it.done ? "✓" : "") + '</div>' +
-              '<div class="task-text" onclick="toggleMemoTeamDone17('' + it.id + '')">' + escapeHtml(it.title) + '</div>' +
+              '<div class="task-check" onclick="toggleMemoTeamDone17(\'' + it.id + '\')">' + (it.done ? "✓" : "") + '</div>' +
+              '<div class="task-text" onclick="toggleMemoTeamDone17(\'' + it.id + '\')">' + escapeHtml(it.title) + '</div>' +
             '</div>' +
             '<div style="display:flex; gap:4px;">' +
-              '<button type="button" class="file-icon-btn" title="Attiva/Disattiva flag Da visionare" onclick="toggleMemoTeamFlag17('' + it.id + '')">🚩</button>' +
-              '<button type="button" class="memo-del" title="Elimina" onclick="deleteMemoTeamItem17('' + it.id + '')">✕</button>' +
+              '<button type="button" class="file-icon-btn" title="Attiva/Disattiva flag Da visionare" onclick="toggleMemoTeamFlag17(\'' + it.id + '\')">🚩</button>' +
+              '<button type="button" class="memo-del" title="Elimina" onclick="deleteMemoTeamItem17(\'' + it.id + '\')">✕</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.71rem; color:var(--muted);">' +
@@ -8377,8 +8377,8 @@
           '</div>' +
           notesHtml +
           '<div class="add-row" style="margin-bottom:0; gap:5px;">' +
-            '<input type="text" id="mt17_note_' + it.id + '" placeholder="+ Aggiungi nota..." style="padding:4px 8px; font-size:0.74rem;" onkeydown="if(event.key==='Enter') addMemoTeamNote17('' + it.id + '')">' +
-            '<button type="button" style="padding:4px 8px; font-size:0.72rem;" onclick="addMemoTeamNote17('' + it.id + '')">Invia</button>' +
+            '<input type="text" id="mt17_note_' + it.id + '" placeholder="+ Aggiungi nota..." style="padding:4px 8px; font-size:0.74rem;" onkeydown="if(event.key===\'Enter\') addMemoTeamNote17(\'' + it.id + '\')">' +
+            '<button type="button" style="padding:4px 8px; font-size:0.72rem;" onclick="addMemoTeamNote17(\'' + it.id + '\')">Invia</button>' +
           '</div>' +
         '</div>';
       }).join("");
