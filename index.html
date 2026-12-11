@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PIKDASH 1.6A — Agenda, Progetti, Scadenzario, Team, Riunioni, Appunti & Portali</title>
+  <title>PIKDASH 1.7A — Agenda, Progetti, Scadenzario, Team, Riunioni, Appunti & Portali</title>
   <script src="https://accounts.google.com/gsi/client" async defer>
 
 </script>
@@ -129,7 +129,7 @@
     /* TILE TABS (9 SCHEDE) */
     .tile-nav {
       display: grid;
-      grid-template-columns: repeat(9, minmax(68px, 106px));
+      grid-template-columns: repeat(10, minmax(64px, 98px));
       gap: 4px;
       background: var(--bg);
       padding: 4px;
@@ -1378,7 +1378,7 @@
           </svg>
         </div>
         <div class="brand-text-wrapper">
-          <span class="brand-title">PIK<span class="brand-dash">DASH</span> <span class="brand-ver">1.6A</span></span>
+          <span class="brand-title">PIK<span class="brand-dash">DASH</span> <span class="brand-ver">1.7A</span></span>
           <span class="brand-sub">Comune di San Martino di Venezze</span>
         </div>
       </div>
@@ -1414,6 +1414,12 @@
         <span class="tile-icon">👥</span>
         <span class="tile-title">Team</span>
         <span class="tile-sub">Deleghe uffici</span>
+      </button>
+      <button type="button" class="tile-tab" data-view="viewMemoCondivisi" id="tabTileMemoTeam">
+        <span id="dashMemoAlertBadge" style="display:none; position:absolute; top:3px; right:4px; background:#ef5350; color:#fff; font-size:0.62rem; font-weight:800; padding:1px 5px; border-radius:99px;">0</span>
+        <span class="tile-icon">🤝</span>
+        <span class="tile-title">Memo Team</span>
+        <span class="tile-sub">SharePoint</span>
       </button>
       <button type="button" class="tile-tab" data-view="viewRiunioni">
         <span class="tile-icon">🎙️</span>
@@ -1781,6 +1787,79 @@
         </div>
 
         <div class="tasks-list" id="teamDelegationsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA MEMO TEAM (CONDIVISA CON SHAREPOINT) ==================== -->
+  <section id="viewMemoCondivisi" class="view-section">
+    <div id="dashSharedAlertStrip" style="display:none; background:rgba(239,83,80,0.14); border:1px solid rgba(239,83,80,0.45); border-left:5px solid #ef5350; border-radius:11px; padding:8px 14px; justify-content:space-between; align-items:center; gap:10px; flex-shrink:0;">
+      <span style="font-size:0.84rem; color:#ffcdd2;" id="dashSharedAlertText"></span>
+      <button type="button" id="btnDashAckAllShared" class="accent-cyan" style="padding:4px 10px; font-size:0.76rem;">✓ Segna tutti visti</button>
+    </div>
+
+    <div id="dashSharedTopBar" style="background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--dash-event); border-radius:12px; padding:9px 15px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; flex-shrink:0;">
+      <div style="font-size:0.81rem; color:#cfd4dc;" id="dashSpStatusInfo">
+        <strong>🤝 Memo Team (SharePoint <code>archivio-memo-team.json</code>):</strong> Collega il file SharePoint per la sincronizzazione automatica con l'app <code>memo.html</code> dei colleghi.
+      </div>
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <span class="sync-badge" id="dashSpSyncBadge">Non collegato</span>
+        <button type="button" id="btnDashReconnectSpFile" class="primary" style="display:none; padding:5px 10px; font-size:0.77rem;">⚡ Ricollega ultimo file</button>
+        <button type="button" id="btnDashConnectSpFile" class="accent-cyan" style="padding:5px 10px; font-size:0.77rem;">📂 Collega File SharePoint</button>
+        <button type="button" id="btnDashReloadSp" style="padding:5px 10px; font-size:0.77rem;">🔄 Ricarica</button>
+        <button type="button" id="btnDashSaveSp" class="primary" style="padding:5px 10px; font-size:0.77rem;">💾 Salva su SharePoint</button>
+        <a href="memo.html" target="_blank" rel="noopener noreferrer" style="background:var(--card); border:1px solid var(--border); color:var(--lilac); padding:5px 10px; border-radius:8px; font-size:0.77rem; font-weight:700; text-decoration:none;">↗ Apri Memo</a>
+      </div>
+    </div>
+
+    <div class="add-row" style="background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:0; flex-wrap:wrap;">
+      <select id="dashSharedType" style="min-width:145px;">
+        <option value="IDEA">💡 Idea / Proposta</option>
+        <option value="PROGETTO">📂 Progetto Condiviso</option>
+        <option value="TASK">✅ Task / Attività</option>
+        <option value="SCADENZA">⏳ Scadenza Ufficio</option>
+      </select>
+      <input type="text" id="dashSharedTitle" placeholder="Scrivi idea, progetto, task o scadenza condivisa con i colleghi...">
+      <select id="dashSharedDept" style="min-width:145px;">
+        <option value="Servizi Sociali">Servizi Sociali</option>
+        <option value="Segreteria">Segreteria</option>
+        <option value="Biblioteca">Biblioteca</option>
+        <option value="Anagrafe">Anagrafe</option>
+        <option value="Trasversale">Trasversale / Tutti</option>
+      </select>
+      <select id="dashSharedOwner" style="min-width:155px;">
+        <option value="Tutti / Da assegnare">👥 Tutti / Da assegnare</option>
+        <option value="Nadia Menarello">👤 Nadia Menarello</option>
+        <option value="Valeria Bettinelli">👤 Valeria Bettinelli</option>
+        <option value="Maria Teresa Colombo">👤 Maria Teresa Colombo</option>
+        <option value="Ufficio Biblioteca">👤 Ufficio Biblioteca</option>
+        <option value="Ufficio Anagrafe">👤 Ufficio Anagrafe</option>
+        <option value="Guido Poli">👤 Guido Poli</option>
+      </select>
+      <input type="date" id="dashSharedDue" style="width:138px;" title="Scadenza">
+      <label style="display:flex; align-items:center; gap:5px; font-size:0.77rem; font-weight:700; color:#ff8a80; cursor:pointer; background:var(--bg); border:1px solid var(--border); padding:6px 9px; border-radius:8px;">
+        <input type="checkbox" id="dashSharedFlag" checked style="width:auto;">
+        <span>🚩 Visionare</span>
+      </label>
+      <button type="button" id="btnDashAddShared" class="primary">+ Condividi</button>
+    </div>
+
+    <div style="flex:1; display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; overflow:hidden;">
+      <div class="card" style="padding:11px;">
+        <div class="card-header"><span class="card-title" style="color:#ffb74d;">💡 Idee & Proposte</span><span id="dash-scnt-IDEA" style="font-size:0.75rem; color:var(--muted);">0</span></div>
+        <div class="tasks-list" id="dash-slist-IDEA"></div>
+      </div>
+      <div class="card" style="padding:11px;">
+        <div class="card-header"><span class="card-title" style="color:#b39ddb;">📂 Progetti Condivisi</span><span id="dash-scnt-PROGETTO" style="font-size:0.75rem; color:var(--muted);">0</span></div>
+        <div class="tasks-list" id="dash-slist-PROGETTO"></div>
+      </div>
+      <div class="card" style="padding:11px;">
+        <div class="card-header"><span class="card-title" style="color:#4fc3f7;">✅ Task & Attività</span><span id="dash-scnt-TASK" style="font-size:0.75rem; color:var(--muted);">0</span></div>
+        <div class="tasks-list" id="dash-slist-TASK"></div>
+      </div>
+      <div class="card" style="padding:11px;">
+        <div class="card-header"><span class="card-title" style="color:#f48fb1;">⏳ Scadenze Condivise</span><span id="dash-scnt-SCADENZA" style="font-size:0.75rem; color:var(--muted);">0</span></div>
+        <div class="tasks-list" id="dash-slist-SCADENZA"></div>
       </div>
     </div>
   </section>
@@ -8185,6 +8264,406 @@
   window.addEventListener("load", function() {
     var btnClearAll = document.getElementById("btnClearAllScadenze");
     if (btnClearAll) btnClearAll.onclick = clearAllScadenze;
+  });
+
+
+  // ==================== ESTENSIONE 1.7A: MEMO TEAM CONDIVISO CON SHAREPOINT ====================
+  var SHARED_MEMO_KEY = "pikdash_memo_team_v1";
+  var sharedMemoTeam = { app: "PIKDASH_MEMO_TEAM", updatedAt: new Date().toISOString(), updatedBy: "Guido Poli", items: [] };
+  var spFileHandle17 = null;
+  var spFileCandidate17 = null;
+  var spLastMod17 = 0;
+  var spPendingSync17 = false;
+  var spWriting17 = false;
+
+  function openSpHandleDb17() {
+    return new Promise(function(resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("no idb")); return; }
+      var req = indexedDB.open("PikdashMemoSpHandlesDB", 1);
+      req.onupgradeneeded = function(e) {
+        if (!e.target.result.objectStoreNames.contains("handles")) e.target.result.createObjectStore("handles");
+      };
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function(e) { reject(e.target.error); };
+    });
+  }
+
+  async function saveSpHandle17(h) {
+    try {
+      var db = await openSpHandleDb17();
+      db.transaction("handles", "readwrite").objectStore("handles").put(h, "sp_memo_json");
+    } catch (e) {}
+  }
+
+  async function loadSpHandle17() {
+    try {
+      var db = await openSpHandleDb17();
+      return await new Promise(function(resolve) {
+        var r = db.transaction("handles", "readonly").objectStore("handles").get("sp_memo_json");
+        r.onsuccess = function() { resolve(r.result || null); };
+        r.onerror = function() { resolve(null); };
+      });
+    } catch (e) { return null; }
+  }
+
+  function getSharedAlerts17() {
+    return (sharedMemoTeam.items || []).filter(function(it) {
+      if (it.done || !it.forAttention) return false;
+      return (it.owner === "Guido Poli" || it.owner === "Tutti / Da assegnare" || !it.owner) && it.flaggedBy !== "Guido Poli";
+    });
+  }
+
+  function updateMemoTeamAlertBadges17() {
+    var alerts = getSharedAlerts17();
+    var badge = document.getElementById("dashMemoAlertBadge");
+    var strip = document.getElementById("dashSharedAlertStrip");
+    var txt = document.getElementById("dashSharedAlertText");
+    if (badge) {
+      if (alerts.length > 0) { badge.style.display = "inline-block"; badge.innerText = String(alerts.length); }
+      else { badge.style.display = "none"; }
+    }
+    if (strip && txt) {
+      if (alerts.length > 0) {
+        strip.style.display = "flex";
+        txt.innerHTML = "🚩 <strong>" + alerts.length + " schede segnalate dai colleghi</strong> in attesa di tua visione: " +
+          escapeHtml(alerts.map(function(a) { return a.title; }).join(" • "));
+      } else {
+        strip.style.display = "none";
+      }
+    }
+  }
+
+  function renderMemoTeamBoard17() {
+    ["IDEA", "PROGETTO", "TASK", "SCADENZA"].forEach(function(type) {
+      var listEl = document.getElementById("dash-slist-" + type);
+      var cntEl = document.getElementById("dash-scnt-" + type);
+      if (!listEl) return;
+      var items = (sharedMemoTeam.items || []).filter(function(i) { return i.type === type; });
+      items.sort(function(a, b) {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return (a.forAttention ? 0 : 1) - (b.forAttention ? 0 : 1);
+      });
+      if (cntEl) cntEl.innerText = items.filter(function(i) { return !i.done; }).length + "/" + items.length;
+      if (items.length === 0) {
+        listEl.innerHTML = '<p style="color:var(--muted); font-size:0.8rem; text-align:center; padding:12px;">Nessun elemento.</p>';
+        return;
+      }
+      listEl.innerHTML = items.map(function(it) {
+        var flagBanner = (it.forAttention && !it.done)
+          ? '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(239,83,80,0.16); color:#ff8a80; font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:5px;">' +
+              '<span>🚩 DA VISIONARE' + (it.flaggedBy ? (' (' + escapeHtml(it.flaggedBy) + ')') : '') + '</span>' +
+              '<button type="button" style="padding:1px 6px; font-size:0.66rem;" onclick="ackMemoTeamItem17('' + it.id + '')">✓ Visto</button>' +
+            '</div>'
+          : '';
+        var notesHtml = (it.notes || []).map(function(n) {
+          return '<div style="font-size:0.72rem; background:var(--bg); padding:4px 7px; border-radius:5px; color:#d5d9e0;"><strong>' + escapeHtml(n.author) + '</strong> (' + escapeHtml(n.date) + '): ' + escapeHtml(n.text) + '</div>';
+        }).join("");
+        return '<div class="task-item' + (it.done ? " done" : "") + '" style="flex-direction:column; align-items:stretch; gap:6px; border-left:4px solid ' + (it.forAttention && !it.done ? '#ef5350' : 'var(--lilac)') + ';">' +
+          flagBanner +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+            '<div style="display:flex; gap:8px; align-items:flex-start; flex:1;">' +
+              '<div class="task-check" onclick="toggleMemoTeamDone17('' + it.id + '')">' + (it.done ? "✓" : "") + '</div>' +
+              '<div class="task-text" onclick="toggleMemoTeamDone17('' + it.id + '')">' + escapeHtml(it.title) + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:4px;">' +
+              '<button type="button" class="file-icon-btn" title="Attiva/Disattiva flag Da visionare" onclick="toggleMemoTeamFlag17('' + it.id + '')">🚩</button>' +
+              '<button type="button" class="memo-del" title="Elimina" onclick="deleteMemoTeamItem17('' + it.id + '')">✕</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.71rem; color:var(--muted);">' +
+            '<span class="file-folder-tag">' + escapeHtml(it.dept || "Trasversale") + '</span>' +
+            '<span>👤 ' + escapeHtml(it.owner || "Tutti") + '</span>' +
+            (it.due ? '<span>📅 ' + it.due.split("-").reverse().join("/") + '</span>' : '') +
+          '</div>' +
+          notesHtml +
+          '<div class="add-row" style="margin-bottom:0; gap:5px;">' +
+            '<input type="text" id="mt17_note_' + it.id + '" placeholder="+ Aggiungi nota..." style="padding:4px 8px; font-size:0.74rem;" onkeydown="if(event.key==='Enter') addMemoTeamNote17('' + it.id + '')">' +
+            '<button type="button" style="padding:4px 8px; font-size:0.72rem;" onclick="addMemoTeamNote17('' + it.id + '')">Invia</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    });
+    updateMemoTeamAlertBadges17();
+  }
+
+  function mergeMemoTeamRemote17(remoteItems) {
+    if (!Array.isArray(remoteItems)) return;
+    var map = {};
+    remoteItems.forEach(function(r) { map[r.id] = r; });
+    (sharedMemoTeam.items || []).forEach(function(loc) {
+      var rem = map[loc.id];
+      if (!rem || (loc.updatedAt || "") >= (rem.updatedAt || "")) map[loc.id] = loc;
+    });
+    sharedMemoTeam.items = Object.keys(map).map(function(k) { return map[k]; });
+  }
+
+  function saveMemoTeamLocal17(markDirty) {
+    sharedMemoTeam.updatedAt = new Date().toISOString();
+    sharedMemoTeam.updatedBy = "Guido Poli";
+    try { localStorage.setItem(SHARED_MEMO_KEY, JSON.stringify(sharedMemoTeam)); } catch (e) {}
+    if (markDirty) {
+      spPendingSync17 = true;
+      if (spFileHandle17) writeMemoTeamToSp17();
+      else {
+        var b = document.getElementById("dashSpSyncBadge");
+        if (b) { b.innerText = "⚠️ Collega file SharePoint"; b.className = "sync-badge"; }
+      }
+    }
+  }
+
+  async function connectMemoTeamSp17() {
+    if (!window.showOpenFilePicker) {
+      alert("Usa Microsoft Edge o Google Chrome su PC per collegare direttamente il file archivio-memo-team.json nella cartella SharePoint sincronizzata.");
+      return;
+    }
+    try {
+      var handles = await window.showOpenFilePicker({
+        types: [{ description: "Archivio JSON SharePoint", accept: { "application/json": [".json"] } }],
+        multiple: false
+      });
+      if (!handles || !handles.length) return;
+      spFileHandle17 = handles[0];
+      spFileCandidate17 = spFileHandle17;
+      await saveSpHandle17(spFileHandle17);
+      if (spPendingSync17) await writeMemoTeamToSp17();
+      else await reloadMemoTeamFromSp17();
+      var info = document.getElementById("dashSpStatusInfo");
+      if (info) info.innerHTML = '<strong>🟢 Sincronizzazione Automatica Attiva:</strong> File <code>' + escapeHtml(spFileHandle17.name) + '</code> collegato.';
+    } catch (e) {}
+  }
+
+  async function activateStoredMemoTeamSp17() {
+    if (!spFileCandidate17) { await connectMemoTeamSp17(); return; }
+    try {
+      var perm = await spFileCandidate17.requestPermission({ mode: "readwrite" });
+      if (perm === "granted") {
+        spFileHandle17 = spFileCandidate17;
+        var rb = document.getElementById("btnDashReconnectSpFile");
+        if (rb) rb.style.display = "none";
+        if (spPendingSync17) await writeMemoTeamToSp17();
+        else await reloadMemoTeamFromSp17();
+      } else {
+        await connectMemoTeamSp17();
+      }
+    } catch (e) {
+      await connectMemoTeamSp17();
+    }
+  }
+
+  async function reloadMemoTeamFromSp17() {
+    if (!spFileHandle17) { await connectMemoTeamSp17(); return; }
+    var f = await spFileHandle17.getFile();
+    spLastMod17 = f.lastModified;
+    var txt = await f.text();
+    if (txt && txt.trim()) {
+      var parsed = JSON.parse(txt);
+      if (parsed && Array.isArray(parsed.items)) {
+        if (spPendingSync17) {
+          mergeMemoTeamRemote17(parsed.items);
+          await writeMemoTeamToSp17();
+        } else {
+          sharedMemoTeam = parsed;
+          saveMemoTeamLocal17(false);
+        }
+        renderMemoTeamBoard17();
+      }
+    }
+    var b = document.getElementById("dashSpSyncBadge");
+    if (b) {
+      b.innerText = "● SharePoint " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      b.className = "sync-badge live";
+    }
+  }
+
+  async function writeMemoTeamToSp17() {
+    if (!spFileHandle17) {
+      if (spFileCandidate17) await activateStoredMemoTeamSp17();
+      else await connectMemoTeamSp17();
+      return;
+    }
+    if (spWriting17) return;
+    spWriting17 = true;
+    try {
+      try {
+        var curF = await spFileHandle17.getFile();
+        if (curF.lastModified > spLastMod17) {
+          var remTxt = await curF.text();
+          if (remTxt && remTxt.trim()) {
+            var remParsed = JSON.parse(remTxt);
+            if (remParsed && Array.isArray(remParsed.items)) mergeMemoTeamRemote17(remParsed.items);
+          }
+        }
+      } catch (e) {}
+      var w = await spFileHandle17.createWritable();
+      await w.write(JSON.stringify(sharedMemoTeam, null, 2));
+      await w.close();
+      var f = await spFileHandle17.getFile();
+      spLastMod17 = f.lastModified;
+      spPendingSync17 = false;
+      var b = document.getElementById("dashSpSyncBadge");
+      if (b) {
+        b.innerText = "● Salvato SharePoint " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+        b.className = "sync-badge live";
+      }
+    } finally {
+      spWriting17 = false;
+    }
+  }
+
+  function addMemoTeamItem17() {
+    var inp = document.getElementById("dashSharedTitle");
+    var title = (inp && inp.value || "").trim();
+    if (!title) return;
+    var flag = !!(document.getElementById("dashSharedFlag") && document.getElementById("dashSharedFlag").checked);
+    sharedMemoTeam.items.unshift({
+      id: "m_" + Date.now(),
+      type: document.getElementById("dashSharedType").value,
+      title: title,
+      dept: document.getElementById("dashSharedDept").value,
+      owner: document.getElementById("dashSharedOwner").value,
+      due: document.getElementById("dashSharedDue").value || "",
+      done: false,
+      forAttention: flag,
+      flaggedBy: flag ? "Guido Poli" : "",
+      updatedAt: new Date().toISOString(),
+      createdBy: "Guido Poli",
+      notes: []
+    });
+    inp.value = "";
+    document.getElementById("dashSharedDue").value = "";
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function toggleMemoTeamDone17(id) {
+    var it = (sharedMemoTeam.items || []).find(function(x) { return x.id === id; });
+    if (!it) return;
+    it.done = !it.done;
+    if (it.done) it.forAttention = false;
+    it.updatedAt = new Date().toISOString();
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function toggleMemoTeamFlag17(id) {
+    var it = (sharedMemoTeam.items || []).find(function(x) { return x.id === id; });
+    if (!it) return;
+    it.forAttention = !it.forAttention;
+    it.flaggedBy = it.forAttention ? "Guido Poli" : "";
+    it.updatedAt = new Date().toISOString();
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function ackMemoTeamItem17(id) {
+    var it = (sharedMemoTeam.items || []).find(function(x) { return x.id === id; });
+    if (!it) return;
+    it.forAttention = false;
+    if (!Array.isArray(it.notes)) it.notes = [];
+    it.notes.push({ author: "Guido Poli", date: new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }), text: "✓ Presa visione" });
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function ackAllMemoTeam17() {
+    var alerts = getSharedAlerts17();
+    var dStr = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" });
+    alerts.forEach(function(it) {
+      it.forAttention = false;
+      if (!Array.isArray(it.notes)) it.notes = [];
+      it.notes.push({ author: "Guido Poli", date: dStr, text: "✓ Presa visione" });
+    });
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function addMemoTeamNote17(id) {
+    var inp = document.getElementById("mt17_note_" + id);
+    if (!inp) return;
+    var txt = inp.value.trim();
+    if (!txt) return;
+    var it = (sharedMemoTeam.items || []).find(function(x) { return x.id === id; });
+    if (!it) return;
+    if (!Array.isArray(it.notes)) it.notes = [];
+    it.notes.push({ author: "Guido Poli", date: new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }), text: txt });
+    it.forAttention = true;
+    it.flaggedBy = "Guido Poli";
+    it.updatedAt = new Date().toISOString();
+    inp.value = "";
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  function deleteMemoTeamItem17(id) {
+    if (!confirm("Eliminare questa scheda condivisa?")) return;
+    sharedMemoTeam.items = (sharedMemoTeam.items || []).filter(function(x) { return x.id !== id; });
+    renderMemoTeamBoard17();
+    saveMemoTeamLocal17(true);
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "hidden" && spFileHandle17 && spPendingSync17) {
+      writeMemoTeamToSp17();
+    }
+  });
+
+  window.addEventListener("beforeunload", function(e) {
+    if (spFileHandle17 && spPendingSync17) {
+      writeMemoTeamToSp17();
+    }
+    if (spPendingSync17) {
+      e.preventDefault();
+      e.returnValue = "Ci sono modifiche in Memo Team non ancora sincronizzate su SharePoint. Vuoi davvero chiudere?";
+      return e.returnValue;
+    }
+  });
+
+  setInterval(async function() {
+    if (!spFileHandle17) return;
+    try {
+      var f = await spFileHandle17.getFile();
+      if (f.lastModified > spLastMod17) await reloadMemoTeamFromSp17();
+    } catch (e) {}
+  }, 20000);
+
+  window.addEventListener("load", function() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(SHARED_MEMO_KEY) || "null");
+      if (saved && Array.isArray(saved.items)) sharedMemoTeam = saved;
+    } catch (e) {}
+
+    renderMemoTeamBoard17();
+
+    var bAdd = document.getElementById("btnDashAddShared");
+    if (bAdd) bAdd.onclick = addMemoTeamItem17;
+    var tInp = document.getElementById("dashSharedTitle");
+    if (tInp) tInp.addEventListener("keydown", function(e) { if (e.key === "Enter") addMemoTeamItem17(); });
+    var bRec = document.getElementById("btnDashReconnectSpFile");
+    if (bRec) bRec.onclick = activateStoredMemoTeamSp17;
+    var bCon = document.getElementById("btnDashConnectSpFile");
+    if (bCon) bCon.onclick = connectMemoTeamSp17;
+    var bRel = document.getElementById("btnDashReloadSp");
+    if (bRel) bRel.onclick = reloadMemoTeamFromSp17;
+    var bSav = document.getElementById("btnDashSaveSp");
+    if (bSav) bSav.onclick = writeMemoTeamToSp17;
+    var bAck = document.getElementById("btnDashAckAllShared");
+    if (bAck) bAck.onclick = ackAllMemoTeam17;
+
+    loadSpHandle17().then(async function(h) {
+      if (h) {
+        spFileCandidate17 = h;
+        var rb = document.getElementById("btnDashReconnectSpFile");
+        if (rb) rb.style.display = "inline-block";
+        try {
+          var qp = await h.queryPermission({ mode: "readwrite" });
+          if (qp === "granted") {
+            spFileHandle17 = h;
+            if (rb) rb.style.display = "none";
+            await reloadMemoTeamFromSp17();
+          }
+        } catch (e) {}
+      }
+    });
   });
 
 </script>
