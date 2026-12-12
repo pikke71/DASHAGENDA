@@ -1827,14 +1827,8 @@
         <option value="Anagrafe">Anagrafe</option>
         <option value="Trasversale">Trasversale / Tutti</option>
       </select>
-      <select id="dashSharedOwner" style="min-width:155px;">
+      <select id="dashSharedOwner" style="min-width:175px;">
         <option value="Tutti / Da assegnare">👥 Tutti / Da assegnare</option>
-        <option value="Nadia Menarello">👤 Nadia Menarello</option>
-        <option value="Valeria Bettinelli">👤 Valeria Bettinelli</option>
-        <option value="Maria Teresa Colombo">👤 Maria Teresa Colombo</option>
-        <option value="Ufficio Biblioteca">👤 Ufficio Biblioteca</option>
-        <option value="Ufficio Anagrafe">👤 Ufficio Anagrafe</option>
-        <option value="Guido Poli">👤 Guido Poli</option>
       </select>
       <input type="date" id="dashSharedDue" style="width:138px;" title="Scadenza">
       <label style="display:flex; align-items:center; gap:5px; font-size:0.77rem; font-weight:700; color:#ff8a80; cursor:pointer; background:var(--bg); border:1px solid var(--border); padding:6px 9px; border-radius:8px;">
@@ -2759,6 +2753,7 @@
     populateTeamAssignSelect();
     renderTeamDelegationsList();
     populateMeetingFilters();
+    if (typeof syncSharedOwnerOptionsFromTeam17 === 'function') syncSharedOwnerOptionsFromTeam17();
     renderMeetingBriefing();
     renderDriveFoldersBar();
     renderDriveList();
@@ -4714,6 +4709,7 @@
     populateTeamAssignSelect();
     renderTeamDelegationsList();
     populateMeetingFilters();
+    if (typeof syncSharedOwnerOptionsFromTeam17 === 'function') syncSharedOwnerOptionsFromTeam17();
     await syncTeamToDrive();
   }
 
@@ -4731,6 +4727,7 @@
     populateTeamAssignSelect();
     renderTeamDelegationsList();
     populateMeetingFilters();
+    if (typeof syncSharedOwnerOptionsFromTeam17 === 'function') syncSharedOwnerOptionsFromTeam17();
     await syncTeamToDrive();
   }
 
@@ -8333,6 +8330,32 @@
     }
   }
 
+
+  function syncSharedOwnerOptionsFromTeam17() {
+    var sel = document.getElementById("dashSharedOwner");
+    if (!sel) return;
+    var curVal = sel.value || "Tutti / Da assegnare";
+    var names = [];
+    if (Array.isArray(teamMembers)) {
+      teamMembers.forEach(function(m) {
+        if (m && m.name && names.indexOf(m.name.trim()) === -1) names.push(m.name.trim());
+      });
+    }
+    if (names.length === 0) {
+      names = ["BETTINELLI VALERIA", "CAPUZZO CHIARA", "COLOMBO MARIA TERESA", "MORI ENRICO", "MENARELLO NADIA", "MENARELLO FIORENZO"];
+    }
+    if (names.indexOf("Guido Poli") === -1) names.push("Guido Poli");
+
+    var html = '<option value="Tutti / Da assegnare">👥 Tutti / Da assegnare</option>';
+    names.forEach(function(n) {
+      html += '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (Array.prototype.some.call(sel.options, function(o) { return o.value === curVal; })) {
+      sel.value = curVal;
+    }
+  }
+
   function renderMemoTeamBoard17() {
     ["IDEA", "PROGETTO", "TASK", "SCADENZA"].forEach(function(type) {
       var listEl = document.getElementById("dash-slist-" + type);
@@ -8465,7 +8488,8 @@
           sharedMemoTeam = parsed;
           saveMemoTeamLocal17(false);
         }
-        renderMemoTeamBoard17();
+        syncSharedOwnerOptionsFromTeam17();
+    renderMemoTeamBoard17();
       }
     }
     var b = document.getElementById("dashSpSyncBadge");
